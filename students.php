@@ -1,43 +1,72 @@
 <?php
-require 'header.php'; // show shared header/nav
+require 'header.php';
 
-// Read students.txt and print each student
+// This function reads students from file and displays them
 function displayStudents() {
-    if (!file_exists('students.txt')) { // file missing
-        echo "<p>No students found. Add your first student.</p>";
-        return;
-    }
-
-    $lines = file('students.txt', FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES); // read lines
-
-    if (empty($lines)) { // nothing inside
-        echo "<p>No students found. Add your first student.</p>";
-        return;
-    }
-
-    foreach ($lines as $index => $line) { // loop each line
-        $parts = explode('|', $line); // split saved data
-        if (count($parts) >= 3) { // ensure name, email, skills present
-            $name = htmlspecialchars($parts[0]); // safe name
-            $email = htmlspecialchars($parts[1]); // safe email
-            $skills = array_map('htmlspecialchars', explode(',', $parts[2])); // safe skills list
-
-            echo "<h3>Student #" . ($index + 1) . "</h3>"; // student number
-            echo "<p><strong>Name:</strong> $name</p>"; // show name
-            echo "<p><strong>Email:</strong> $email</p>"; // show email
-            echo "<p><strong>Skills:</strong></p><ul>"; // list heading
-            foreach ($skills as $skill) { // each skill item
-                echo "<li>" . trim($skill) . "</li>";
-            }
-            echo "</ul>"; // end skills list
+    try {
+        $filename = 'students.txt';
+        
+        // Step 1: Check if file exists
+        if (!file_exists($filename)) {
+            echo "<p>No students found yet. <a href='add_student.php'>Add your first student</a>.</p>";
+            return;
         }
+        
+        // Step 2: Read all lines from file
+        $allLines = file($filename, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+        
+        // Step 3: Check if file is empty
+        if (count($allLines) == 0) {
+            echo "<p>No students in the list. <a href='add_student.php'>Add a student</a>.</p>";
+            return;
+        }
+        
+        // Step 4: Loop through each line (each line is one student)
+        $studentNumber = 1;
+        foreach ($allLines as $line) {
+            
+            // Step 5: Split the line by | to get name, email, skills
+            // Example line: "John Doe|john@email.com|PHP,HTML,CSS"
+            $parts = explode('|', $line);
+            
+            // Step 6: Make sure we have all 3 parts
+            if (count($parts) >= 3) {
+                
+                // Step 7: Get each piece of data
+                $studentName = $parts[0];
+                $studentEmail = $parts[1];
+                $skillsString = $parts[2];
+                
+                // Step 8: Convert skills string to array
+                // "PHP,HTML,CSS" becomes ["PHP", "HTML", "CSS"]
+                $skillsArray = explode(',', $skillsString);
+                
+                // Step 9: Display student information
+                echo "<h3>Student #" . $studentNumber . "</h3>";
+                echo "<p><strong>Name:</strong> " . htmlspecialchars($studentName) . "</p>";
+                echo "<p><strong>Email:</strong> " . htmlspecialchars($studentEmail) . "</p>";
+                echo "<p><strong>Skills:</strong></p>";
+                
+                // Step 10: Display each skill as a list
+                echo "<ul>";
+                foreach ($skillsArray as $skill) {
+                    $skill = trim($skill); // Remove extra spaces
+                    echo "<li>" . htmlspecialchars($skill) . "</li>";
+                }
+                echo "</ul>";
+                echo "<hr>";
+                
+                $studentNumber++;
+            }
+        }
+        
+    } catch (Exception $e) {
+        echo "<p><strong>Error:</strong> " . $e->getMessage() . "</p>";
     }
 }
 ?>
 
-<h2>View Students</h2> <!-- Page heading -->
-<?php displayStudents(); ?> <!-- Call the listing function -->
+<h2>View Students</h2>
+<?php displayStudents(); ?>
 
-<?php
-include 'footer.php'; // show shared footer
-?>
+<?php include 'footer.php'; ?>

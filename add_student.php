@@ -1,97 +1,122 @@
 <?php
-require 'header.php'; // show the shared header and navigation
+require 'header.php';
 
-// Make the name tidy (lowercase then capitalize words)
+// This function makes the name look nice: John Doe instead of john doe
 function formatName($name) {
-    return trim(ucwords(strtolower($name))); // trim spaces and fix casing
+    // Step 1: Remove extra spaces from beginning and end
+    $name = trim($name);
+    // Step 2: Make everything lowercase first
+    $name = strtolower($name);
+    // Step 3: Capitalize first letter of each word
+    $name = ucwords($name);
+    return $name;
 }
 
-// Check if the email looks valid
+// This function checks if email is valid
 function validateEmail($email) {
-    return filter_var($email, FILTER_VALIDATE_EMAIL); // returns email or false
+    // Remove spaces
+    $email = trim($email);
+    // Check if email format is correct (has @ and .com etc)
+    $isValid = filter_var($email, FILTER_VALIDATE_EMAIL);
+    return $isValid;
 }
 
-// Split skills by comma, trim spaces, drop empties
+// This function converts "PHP, HTML, CSS" into an array ["PHP", "HTML", "CSS"]
 function cleanSkills($string) {
-    $parts = explode(',', $string); // break on commas
-    $trimmed = array_map('trim', $parts); // remove outer spaces
-    return array_values(array_filter($trimmed, fn($s) => $s !== '')); // keep non-empty
+    // Step 1: Split the string by commas
+    $skillsArray = explode(',', $string);
+    
+    // Step 2: Remove spaces and empty items
+    $cleanedSkills = array();
+    foreach ($skillsArray as $skill) {
+        $skill = trim($skill); // Remove extra spaces
+        if ($skill != '') { // Only keep non-empty skills
+            $cleanedSkills[] = $skill;
+        }
+    }
+    
+    return $cleanedSkills;
 }
 
-// Save one student line to the students.txt file
+// This function saves student data to the students.txt file
 function saveStudent($name, $email, $skillsArray) {
-    $file = 'students.txt'; // file name to store data
-    $data = $name . '|' . $email . '|' . implode(',', $skillsArray) . "\n"; // build line
-
-    // Create the file if it does not exist
-    if (!file_exists($file)) {
-        if (file_put_contents($file, '') === false) { // try to make empty file
-            echo "<p>Could not create students.txt. Check folder permissions.</p>";
-            return false;
+    try {
+        $filename = 'students.txt';
+        
+        // Step 1: Convert skills array back to a string: "PHP,HTML,CSS"
+        $skillsString = implode(',', $skillsArray);
+        
+        // Step 2: Create one line of data: "John Doe|john@email.com|PHP,HTML,CSS"
+        // We use | to separate name, email, and skills
+        $line = $name . '|' . $email . '|' . $skillsString . "\n";
+        
+        // Step 3: Save to file (FILE_APPEND means add to end of file)
+        $result = file_put_contents($filename, $line, FILE_APPEND);
+        
+        // Step 4: Check if save was successful
+        if ($result === false) {
+            throw new Exception("Could not save to file. Check file permissions.");
         }
-    }
-
-    // Make sure file can be written
-    if (!is_writable($file)) {
-        echo "<p>students.txt is not writable. Check folder permissions.</p>";
+        
+        echo "<p><strong>Success:</strong> Student added successfully!</p>";
+        return true;
+        
+    } catch (Exception $e) {
+        echo "<p><strong>Error:</strong> " . $e->getMessage() . "</p>";
         return false;
     }
-
-    // Append the student line
-    $result = file_put_contents($file, $data, FILE_APPEND | LOCK_EX);
-    if ($result === false) { // write failed
-        echo "<p>Could not save the student. Please try again.</p>";
-        return false;
-    }
-
-    echo "<p>Student information saved.</p>"; // success message
-    return true;
 }
 
-// Handle the form submission
+// Check if form was submitted
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    // Make sure nothing is blank
-    if (empty($_POST['name']) || empty($_POST['email']) || empty($_POST['skills'])) {
-        echo "<p>Please fill in all fields.</p>";
-    } else {
-        $name = formatName($_POST['name']); // clean the name
-        $email = trim($_POST['email']); // trim email
-        $skillsString = $_POST['skills']; // raw skills text
-
-        // Validate the email
-        if (!validateEmail($email)) {
-            echo "<p>Please enter a valid email.</p>";
-        } elseif (strlen($name) < 2) { // name length check
-            echo "<p>Name should have at least 2 characters.</p>";
-        } else {
-            $skillsArray = cleanSkills($skillsString); // get cleaned skills list
-            if (empty($skillsArray)) { // ensure at least one skill
-                echo "<p>Please enter at least one skill.</p>";
-            } else {
-                saveStudent($name, $email, $skillsArray); // write to file
-            }
+    try {
+        // Step 1: Get data from form
+        $name = $_POST['name'];
+        $email = $_POST['email'];
+        $skillsInput = $_POST['skills'];
+        
+        // Step 2: Check if any field is empty
+        if (empty($name) || empty($email) || empty($skillsInput)) {
+            throw new Exception("Please fill in all fields.");
         }
+        
+        // Step 3: Format the name properly
+        $name = formatName($name);
+        
+        // Step 4: Validate email
+        if (!validateEmail($email)) {
+            throw new Exception("Please enter a valid email address.");
+        }
+        
+        // Step 5: Check name length
+        if (strlen($name) < 2) {
+            throw new Exception("Name must be at least 2 characters long.");
+        }
+        
+        // Step 6: Convert skills string to array
+        $skillsArray = cleanSkills($skillsInput);
+        
+        // Step 7: Make sure at least one skill was entered
+        if (count($skillsArray) == 0) {
+            throw new Exception("Please enter at least one skill.");
+        }
+        
+        // Step 8: Save to file
+        saveStudent($name, $email, $skillsArray);
+        
+    } catch (Exception $e) {
+        // Show error message if something went wrong
+        echo "<p><strong>Error:</strong> " . $e->getMessage() . "</p>";
     }
 }
 ?>
 
-<h2>Add Student Info</h2> <!-- Form heading -->
-<form method="post"> <!-- Send data with POST back to this page -->
-    <label>
-        Name: <input type="text" name="name" required> <!-- Name input -->
-    </label>
-    <br>
-    <label>
-        Email: <input type="email" name="email" required> <!-- Email input -->
-    </label>
-    <br>
-    <label>
-        Skills (comma-separated): <input type="text" name="skills" required> <!-- Skills input -->
-    </label>
-    <br>
-    <button type="submit">Add Student</button> <!-- Submit button -->
+<h2>Add Student Info</h2>
+<form method="post">
+    <label>Name: <input type="text" name="name" required></label><br><br>
+    <label>Email: <input type="email" name="email" required></label><br><br>
+    <label>Skills (comma-separated): <input type="text" name="skills" required></label><br><br>
+    <button type="submit">Add Student</button>
 </form>
 
-<?php
-include 'footer.php'; // show the shared footer
-?>
+<?php include 'footer.php'; ?>

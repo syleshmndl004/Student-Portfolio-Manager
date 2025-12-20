@@ -1,16 +1,12 @@
-<?php
-// Pull in the shared header and navigation
-require 'header.php';
-?>
-<h1>Welcome to the Student Portfolio Manager</h1> <!-- Main page title -->
-<p>Manage students and uploads.</p> <!-- Brief description -->
+<?php require 'header.php'; ?>
 
-<ul> <!-- Simple list of page links -->
+<h2>Welcome to the Student Portfolio Manager</h2>
+<p>Manage students and uploads.</p>
+
+<ul>
     <li><a href="add_student.php">Add Student Info</a></li>
     <li><a href="upload.php">Upload Portfolio File</a></li>
     <li><a href="students.php">View Students</a></li>
 </ul>
-<?php
-// Pull in the shared footer
-include 'footer.php';
-?>
+
+<?php include 'footer.php'; ?>

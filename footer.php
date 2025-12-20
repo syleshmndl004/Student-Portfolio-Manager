@@ -1,6 +1,6 @@
-    </main>
+    <hr>
     <footer>
-        <p>&copy; 2025 Student Portfolio Manager</p>
+        <p>&copy; <?php echo date('Y'); ?> Student Portfolio Manager</p>
     </footer>
 </body>
 </html>
